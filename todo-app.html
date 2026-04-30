@@ -279,9 +279,25 @@
   </div>
 
   <script>
-    let todos = [];
     let currentFilter = 'all';
-    let nextId = 1;
+
+    // localStorageからデータを読み込む
+    function loadTodos() {
+      try {
+        const saved = localStorage.getItem('todos');
+        return saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // localStorageにデータを保存する
+    function saveTodos() {
+      localStorage.setItem('todos', JSON.stringify(todos));
+    }
+
+    let todos = loadTodos();
+    let nextId = todos.length > 0 ? Math.max(...todos.map(t => t.id)) + 1 : 1;
 
     const input = document.getElementById('todoInput');
 
@@ -297,22 +313,26 @@
       todos.push({ id: nextId++, text, done: false });
       input.value = '';
       input.focus();
+      saveTodos();
       render();
     }
 
     function toggleTodo(id) {
       const todo = todos.find(t => t.id === id);
       if (todo) todo.done = !todo.done;
+      saveTodos();
       render();
     }
 
     function deleteTodo(id) {
       todos = todos.filter(t => t.id !== id);
+      saveTodos();
       render();
     }
 
     function clearDone() {
       todos = todos.filter(t => !t.done);
+      saveTodos();
       render();
     }
 
