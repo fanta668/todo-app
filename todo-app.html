@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToDoリスト</title>
+
+  <!-- PWA設定 -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#1a1a1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ToDo">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 16px;
+    }
+
+    .container {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 480px;
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 28px 28px 20px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a1a;
+      letter-spacing: -0.3px;
+    }
+
+    .header .count {
+      font-size: 13px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    .input-area {
+      padding: 20px 28px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-area input {
+      flex: 1;
+      border: 1.5px solid #e8e8e8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 15px;
+      color: #1a1a1a;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fafafa;
+    }
+
+    .input-area input:focus {
+      border-color: #1a1a1a;
+      background: #fff;
+    }
+
+    .input-area input::placeholder {
+      color: #bbb;
+    }
+
+    .input-area button {
+      background: #1a1a1a;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .input-area button:hover {
+      background: #333;
+    }
+
+    .input-area button:active {
+      transform: scale(0.97);
+    }
+
+    .filter-tabs {
+      display: flex;
+      padding: 12px 28px 0;
+      gap: 4px;
+    }
+
+    .filter-tabs button {
+      background: none;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      color: #999;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-tabs button.active {
+      background: #1a1a1a;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .todo-list {
+      padding: 12px 0 8px;
+      min-height: 80px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #ccc;
+      font-size: 14px;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      padding: 13px 28px;
+      gap: 14px;
+      transition: background 0.15s;
+      animation: slideIn 0.2s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .todo-item:hover {
+      background: #fafafa;
+    }
+
+    .todo-item:hover .delete-btn {
+      opacity: 1;
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #ddd;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .checkbox.checked {
+      background: #1a1a1a;
+      border-color: #1a1a1a;
+    }
+
+    .checkbox.checked::after {
+      content: '';
+      width: 5px;
+      height: 9px;
+      border: 2px solid #fff;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+      display: block;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 15px;
+      color: #1a1a1a;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .todo-text.done {
+      color: #bbb;
+      text-decoration: line-through;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 18px;
+      cursor: pointer;
+      opacity: 0;
+      transition: all 0.2s;
+      padding: 2px 6px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+
+    .delete-btn:hover {
+      color: #ff4444;
+      background: #fff0f0;
+    }
+
+    .footer {
+      padding: 14px 28px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer span {
+      font-size: 13px;
+      color: #999;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      font-size: 13px;
+      color: #ccc;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .clear-btn:hover {
+      color: #ff4444;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📋 ToDoリスト</h1>
+      <div class="count" id="count">タスクなし</div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="todoInput" placeholder="新しいタスクを入力..." maxlength="80">
+      <button onclick="addTodo()">追加</button>
+    </div>
+
+    <div class="filter-tabs">
+      <button class="active" onclick="setFilter('all', this)">すべて</button>
+      <button onclick="setFilter('active', this)">未完了</button>
+      <button onclick="setFilter('done', this)">完了済み</button>
+    </div>
+
+    <div class="todo-list" id="todoList">
+      <div class="empty-state">タスクを追加してみましょう！</div>
+    </div>
+
+    <div class="footer">
+      <span id="remaining"></span>
+      <button class="clear-btn" onclick="clearDone()">完了済みを削除</button>
+    </div>
+  </div>
+
+  <script>
+    let todos = [];
+    let currentFilter = 'all';
+    let nextId = 1;
+
+    const input = document.getElementById('todoInput');
+
+    // Enterキーでも追加できるように
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') addTodo();
+    });
+
+    function addTodo() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      todos.push({ id: nextId++, text, done: false });
+      input.value = '';
+      input.focus();
+      render();
+    }
+
+    function toggleTodo(id) {
+      const todo = todos.find(t => t.id === id);
+      if (todo) todo.done = !todo.done;
+      render();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      render();
+    }
+
+    function clearDone() {
+      todos = todos.filter(t => !t.done);
+      render();
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById('todoList');
+      const countEl = document.getElementById('count');
+      const remainingEl = document.getElementById('remaining');
+
+      const filtered = todos.filter(t => {
+        if (currentFilter === 'active') return !t.done;
+        if (currentFilter === 'done') return t.done;
+        return true;
+      });
+
+      const remaining = todos.filter(t => !t.done).length;
+      countEl.textContent = todos.length === 0 ? 'タスクなし' : `${todos.length}件のタスク`;
+      remainingEl.textContent = remaining > 0 ? `残り ${remaining} 件` : todos.length > 0 ? 'すべて完了！🎉' : '';
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty-state">${
+          currentFilter === 'done' ? '完了済みのタスクはありません' :
+          currentFilter === 'active' ? '未完了のタスクはありません' :
+          'タスクを追加してみましょう！'
+        }</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(todo => `
+        <div class="todo-item" id="item-${todo.id}">
+          <div class="checkbox ${todo.done ? 'checked' : ''}" onclick="toggleTodo(${todo.id})"></div>
+          <span class="todo-text ${todo.done ? 'done' : ''}" onclick="toggleTodo(${todo.id})">${escapeHtml(todo.text)}</span>
+          <button class="delete-btn" onclick="deleteTodo(${todo.id})" title="削除">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(text) {
+      return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    render();
+
+    // Service Worker登録（PWAのオフライン対応）
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js')
+          .then(() => console.log('Service Worker 登録成功'))
+          .catch((err) => console.log('Service Worker 登録失敗:', err));
+      });
+    }
+  </script>
+</body>
+</html>
